@@ -1,0 +1,45 @@
+FROM alpine:latest
+
+# Install dependencies
+RUN apk add --no-cache \
+    openssh-server \
+    sudo \
+    curl \
+    tzdata \
+    tailscale
+
+# === SSH Setup ===
+RUN mkdir -p /run/openrc && touch /run/openrc/softlevel && \
+    ssh-keygen -A && \
+    echo "Port 20122" >> /etc/ssh/sshd_config && \
+    echo "PermitRootLogin no" >> /etc/ssh/sshd_config && \
+    echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config && \
+    echo "AllowUsers alvero" >> /etc/ssh/sshd_config
+
+# Create user 'alvero' with password 'Pass123Zero.' (change in production!)
+RUN adduser -D -s /bin/sh alvero && \
+    echo "alvero:Pass123Zero." | chpasswd
+
+# Grant passwordless sudo
+RUN echo "alvero ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+
+# === Tailscale Setup ===
+# Enable community repo (required for Tailscale)
+RUN echo "https://dl-cdn.alpinelinux.org/alpine/v$(cat /etc/alpine-release | cut -d. -f1,2)/main" >> /etc/apk/repositories && \
+    echo "https://dl-cdn.alpinelinux.org/alpine/v$(cat /etc/alpine-release | cut -d. -f1,2)/community" >> /etc/apk/repositories && \
+    apk update
+
+# Install Tailscale via official script (works on Alpine)
+# RUN curl -fsSL https://tailscale.com/install.sh | sh
+
+# Create state directory with proper ownership
+RUN mkdir -p /var/lib/tailscale && chown alvero:alvero /var/lib/tailscale
+
+# Expose SSH port
+EXPOSE 20122
+
+# Start both SSH and Tailscale (in foreground, using a simple wrapper)
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+ENTRYPOINT ["/entrypoint.sh"]

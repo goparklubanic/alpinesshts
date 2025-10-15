@@ -1,0 +1,8 @@
+docker run -d \
+  --name tailscale-ssh \
+  --network ${NETWORK_NAME} \
+  --cap-add=NET_ADMIN \
+  --cap-add=NET_RAW \
+  --privileged
+  -p 20122:20122 \
+  alpinesshts

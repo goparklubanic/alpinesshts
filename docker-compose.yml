@@ -1,0 +1,18 @@
+version: "3.8"
+name: alpine_ssh_tailscale
+services:
+  alpinesshts:
+    container_name: tailssh
+    networks:
+      - ${NETWORK_NAME}
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    privileged: true
+    ports:
+      - ${SSH_PORT}:${SSH_PORT}
+    image: alpinesshts
+networks:
+  ptvworkspace:
+    external: true
+    name: ${NETWORK_NAME}
